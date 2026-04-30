@@ -13,7 +13,7 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val CONTEXT_TOKEN_THRESHOLD = 3000
+private const val CONTEXT_TOKEN_THRESHOLD = 32768
 private const val APPROX_CHARS_PER_TOKEN = 4
 
 @Singleton
@@ -39,7 +39,7 @@ class ChatRepository @Inject constructor(
 
     suspend fun fetchApis(): List<ApiInfo> = apiClient.fetchApis()
 
-    fun sendMessage(sessionId: String, apiId: String, userText: String): Flow<ChatEvent> = flow {
+    fun sendMessage(sessionId: String, apiId: String, userText: String, webSearch: Boolean): Flow<ChatEvent> = flow {
         val userMsg = Message(
             id = UUID.randomUUID().toString(),
             sessionId = sessionId,
@@ -60,11 +60,12 @@ class ChatRepository @Inject constructor(
         val sb = StringBuilder()
         var isError = false
 
-        apiClient.streamChat(apiId, payload).collect { event ->
+        apiClient.streamChat(apiId, payload, webSearch).collect { event ->
             emit(event)
             when (event) {
                 is ChatEvent.Delta -> sb.append(event.content)
                 is ChatEvent.Error -> { sb.append(event.message); isError = true }
+                is ChatEvent.SearchResult -> Unit
                 is ChatEvent.Done  -> {}
             }
         }
@@ -104,7 +105,7 @@ class ChatRepository @Inject constructor(
         }
 
         val sb = StringBuilder()
-        apiClient.streamChat(apiId, listOf(mapOf("role" to "user", "content" to summaryPrompt)))
+        apiClient.streamChat(apiId, listOf(mapOf("role" to "user", "content" to summaryPrompt)), false)
             .collect { if (it is ChatEvent.Delta) sb.append(it.content) }
 
         val summaryText = sb.toString().ifBlank { return messages }

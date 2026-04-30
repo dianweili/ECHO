@@ -55,7 +55,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             ) { Text("保存") }
             if (saved) {
                 Text(
-                    "已保存，重启 App 后生效",
+                    "已保存",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

@@ -13,6 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.echo.data.model.Session
 import com.echo.viewmodel.SessionsViewModel
 
@@ -25,7 +28,17 @@ fun SessionsScreen(
 ) {
     val sessions by vm.sessions.collectAsState()
     val apis by vm.apis.collectAsState()
+    val apiError by vm.apiError.collectAsState()
     var showNewDialog by remember { mutableStateOf(false) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) vm.refreshApis()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Scaffold(
         topBar = {
@@ -43,6 +56,16 @@ fun SessionsScreen(
         }
     ) { padding ->
         LazyColumn(contentPadding = padding) {
+            if (apiError != null) {
+                item {
+                    Text(
+                        text = "获取 API 列表失败：$apiError",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
             items(sessions, key = { it.id }) { session ->
                 ListItem(
                     headlineContent = { Text(session.name) },

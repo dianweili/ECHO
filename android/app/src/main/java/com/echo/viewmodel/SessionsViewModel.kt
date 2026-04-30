@@ -21,9 +21,18 @@ class SessionsViewModel @Inject constructor(
     private val _apis = MutableStateFlow<List<ApiInfo>>(emptyList())
     val apis: StateFlow<List<ApiInfo>> = _apis.asStateFlow()
 
+    private val _apiError = MutableStateFlow<String?>(null)
+    val apiError: StateFlow<String?> = _apiError.asStateFlow()
+
     init {
+        refreshApis()
+    }
+
+    fun refreshApis() {
         viewModelScope.launch {
+            _apiError.value = null
             runCatching { _apis.value = repo.fetchApis() }
+                .onFailure { _apiError.value = it.message ?: it.toString() }
         }
     }
 

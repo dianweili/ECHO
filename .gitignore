@@ -35,3 +35,6 @@ backend/backend_log.txt
 
 # Raw design assets (not runtime resources)
 android/icon-src/
+
+# API Keys
+backend/apis.json
